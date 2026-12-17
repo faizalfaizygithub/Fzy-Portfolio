@@ -5,10 +5,10 @@ import 'package:fzy_portfolio/features/projects/presentation/providers/projects_
 void main() {
   final provider = ProjectsProvider(const LocalProjectRepository());
 
-  test('contains the five CV projects in order', () {
+  test('contains the CV projects in order', () {
     expect(
       provider.projects.map((p) => p.id),
-      ['ealzo', 'furnyshop', 'mindiko', 'washsouq', 'sharetok'],
+      ['ealzo', 'furnyshop', 'mindiko', 'washsouq', 'sharetok', 'sportvince'],
     );
   });
 
@@ -25,12 +25,22 @@ void main() {
   test('spotlight is Ealzo and is excluded from others', () {
     expect(provider.spotlight.id, 'ealzo');
     expect(provider.others.any((p) => p.id == 'ealzo'), isFalse);
-    expect(provider.others.length, 4);
+    expect(provider.others.length, 5);
   });
 
   test('only Ealzo links to an external website', () {
     expect(provider.byId('ealzo')?.websiteUrl, 'https://landing.ealzo.com/');
     expect(provider.projects.where((p) => p.hasWebsite).map((p) => p.id), ['ealzo']);
+  });
+
+  test('only Sportvince links to the app stores', () {
+    final sportvince = provider.byId('sportvince');
+    expect(
+      sportvince?.playStoreUrl,
+      'https://play.google.com/store/apps/details?id=com.sports.sportivo_user',
+    );
+    expect(sportvince?.appStoreUrl, 'https://apps.apple.com/in/app/sportvince/id6692614962');
+    expect(provider.projects.where((p) => p.hasStoreLinks).map((p) => p.id), ['sportvince']);
   });
 
   test('byId and next wrap around', () {

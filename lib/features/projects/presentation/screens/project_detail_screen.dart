@@ -23,6 +23,7 @@ import '../../domain/project.dart';
 import '../providers/projects_provider.dart';
 import '../widgets/open_project.dart';
 import '../widgets/project_gallery.dart';
+import '../widgets/store_badges.dart';
 
 class ProjectDetailScreen extends StatelessWidget {
   const ProjectDetailScreen({super.key, required this.projectId});
@@ -230,6 +231,13 @@ class _Header extends StatelessWidget {
                   icon: Icons.north_east_rounded,
                   onPressed: () => LinkLauncher.open(project.websiteUrl!),
                 ),
+              ),
+            ],
+            if (project.hasStoreLinks) ...[
+              const SizedBox(height: AppSpacing.xl),
+              Reveal(
+                delay: AppDurations.stagger * 4,
+                child: StoreBadges(project: project),
               ),
             ],
           ],

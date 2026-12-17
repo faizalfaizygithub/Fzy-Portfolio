@@ -21,6 +21,8 @@ class Project {
     this.screenshotsFramed = false,
     this.isSpotlight = false,
     this.websiteUrl,
+    this.playStoreUrl,
+    this.appStoreUrl,
   });
 
   /// URL slug, e.g. `ealzo` → `/projects/ealzo`.
@@ -53,6 +55,14 @@ class Project {
   /// its detail page.
   final String? websiteUrl;
 
+  /// Store listings, shown as "Get it on Google Play" / "Download on the
+  /// App Store" buttons on the detail page.
+  final String? playStoreUrl;
+  final String? appStoreUrl;
+
   bool get hasScreenshots => screenshots.isNotEmpty;
   bool get hasWebsite => websiteUrl != null && websiteUrl!.isNotEmpty;
+  bool get hasPlayStore => playStoreUrl != null && playStoreUrl!.isNotEmpty;
+  bool get hasAppStore => appStoreUrl != null && appStoreUrl!.isNotEmpty;
+  bool get hasStoreLinks => hasPlayStore || hasAppStore;
 }

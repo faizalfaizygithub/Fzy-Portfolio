@@ -123,9 +123,9 @@ class _HorizontalWork extends StatelessWidget {
                                   const SizedBox(height: AppSpacing.xl),
                                   Flexible(
                                     child: Text(
-                                      'Five production apps across '
-                                      'healthcare, commerce and real-time '
-                                      'communication. Keep scrolling →',
+                                      'Six production apps across '
+                                      'healthcare, commerce, sports and '
+                                      'real-time communication. Keep scrolling →',
                                       overflow: TextOverflow.fade,
                                       style: Theme.of(context)
                                           .textTheme

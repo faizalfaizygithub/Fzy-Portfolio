@@ -45,6 +45,7 @@ abstract final class AppColors {
   static const social = Color(0xFFF472B6);
   static const washsouq = Color(0xFF4F8DF7);
   static const socialAlt = Color(0xFFFB7185);
+  static const sportvince = Color(0xFFD4F94E); // Sportvince lime
 
   static const brandGradient = LinearGradient(
     colors: [accentHover, accent],

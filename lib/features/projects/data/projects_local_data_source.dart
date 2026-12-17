@@ -198,5 +198,46 @@ abstract final class ProjectsLocalDataSource {
       accent: AppColors.socialAlt,
       mockupKind: MockupKind.calling,
     ),
+    Project(
+      id: 'sportvince',
+      number: '06',
+      name: 'Sportvince',
+      category: 'Sports · Turf Booking',
+      summary: 'A turf booking application to discover nearby sports turfs and book time slots.',
+      overview:
+          'Sportvince is a turf booking application that helps users discover and book nearby sports turfs easily. '
+          'Users can check available turf slots, book their preferred time slots, order refreshments, '
+          'and complete payments securely through the app.',
+      contributions: [
+        'Developed nearby turf discovery based on the user\'s location.',
+        'Implemented turf slot availability and time slot booking.',
+        'Built refreshment ordering alongside turf bookings.',
+        'Integrated secure online payments for bookings.',
+      ],
+      keyFeatures: [
+        'Nearby turf discovery',
+        'Turf slot booking',
+        'Refreshment booking',
+        'Online payments',
+      ],
+      technologies: [
+        'Flutter',
+        'Dart',
+        'Location Services',
+        'Payment Gateway Integration',
+      ],
+      accent: AppColors.sportvince,
+      mockupKind: MockupKind.booking,
+      screenshots: [
+        'assets/images/projects/sportvince/01_get_started.jpg',
+        'assets/images/projects/sportvince/02_explore_turfs.jpg',
+        'assets/images/projects/sportvince/03_refreshments.jpg',
+        'assets/images/projects/sportvince/04_my_bookings.jpg',
+      ],
+      screenshotsFramed: true,
+      playStoreUrl:
+          'https://play.google.com/store/apps/details?id=com.sports.sportivo_user',
+      appStoreUrl: 'https://apps.apple.com/in/app/sportvince/id6692614962',
+    ),
   ];
 }
