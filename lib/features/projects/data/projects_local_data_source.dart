@@ -120,6 +120,14 @@ abstract final class ProjectsLocalDataSource {
       technologies: ['Flutter', 'Agora SDK', 'WebRTC', 'Firebase', 'FCM'],
       accent: AppColors.realtime,
       mockupKind: MockupKind.calling,
+      screenshots: [
+        'assets/images/projects/mindiko/01_intro.jpg',
+        'assets/images/projects/mindiko/02_welcome.jpg',
+        'assets/images/projects/mindiko/03_login.jpg',
+        'assets/images/projects/mindiko/04_home.jpg',
+        'assets/images/projects/mindiko/05_profile.jpg',
+      ],
+      screenshotsFramed: true,
     ),
     Project(
       id: 'washsouq',
