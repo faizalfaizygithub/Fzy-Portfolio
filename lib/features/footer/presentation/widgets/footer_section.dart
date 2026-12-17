@@ -190,14 +190,14 @@ class _Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final letters = AppInfo.firstName.toUpperCase().split('');
+    final letters = AppInfo.firstName.split('');
     final style = AppTypography.wordmark(
       const TextStyle(
         fontSize: 300,
         height: 1.0,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -6,
-        color: AppColors.raised,
+        fontWeight: FontWeight.w500,
+        letterSpacing: -10.5,
+        color: AppColors.accent,
       ),
     );
     final motion = !context.reduceMotion;
@@ -256,7 +256,7 @@ class _WordmarkLetter extends StatelessWidget {
           child: AnimatedDefaultTextStyle(
             duration: AppDurations.medium,
             style: style.copyWith(
-              color: hovered ? AppColors.textPrimary : AppColors.raised,
+              color: hovered ? AppColors.textPrimary : AppColors.accent,
             ),
             child: Text(letter),
           ),

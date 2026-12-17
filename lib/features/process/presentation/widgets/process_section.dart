@@ -322,7 +322,7 @@ class _StepTabs extends StatelessWidget {
             Container(height: 1, color: AppColors.border),
             FractionallySizedBox(
               widthFactor: progress,
-              child: Container(height: 1, color: AppColors.textPrimary),
+              child: Container(height: 2, color: AppColors.accent),
             ),
           ],
         ),
@@ -438,7 +438,7 @@ class _DialPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 2
-      ..color = AppColors.textPrimary;
+      ..color = AppColors.accent;
     final glow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -495,13 +495,13 @@ class _DialPainter extends CustomPainter {
 
     // Fixed active marker at three o'clock.
     final marker = centre + Offset(radius, 0);
-    canvas.drawCircle(marker, 7, Paint()..color = AppColors.textPrimary);
+    canvas.drawCircle(marker, 7, Paint()..color = AppColors.accent);
     canvas.drawCircle(
       marker,
       14,
       Paint()
         ..style = PaintingStyle.stroke
-        ..color = AppColors.textPrimary.withValues(alpha: 0.25),
+        ..color = AppColors.accent.withValues(alpha: 0.4),
     );
     canvas.drawLine(
       marker + const Offset(22, 0),

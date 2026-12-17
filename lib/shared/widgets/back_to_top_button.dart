@@ -36,26 +36,14 @@ class BackToTopButton extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: hovered ? AppColors.brandGradient : null,
-                  color: hovered ? null : AppColors.card,
-                  border: Border.all(
-                    color: hovered ? Colors.transparent : AppColors.border,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(
-                        alpha: hovered ? 0.5 : 0.2,
-                      ),
-                      blurRadius: 20,
-                    ),
-                  ],
+                  color: hovered ? AppColors.accent : AppColors.paper,
                 ),
                 child: AnimatedSlide(
                   duration: AppDurations.fast,
                   offset: hovered ? const Offset(0, -0.12) : Offset.zero,
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_upward_rounded,
-                    color: AppColors.textPrimary,
+                    color: hovered ? AppColors.onAccent : AppColors.textInverse,
                     size: 20,
                   ),
                 ),

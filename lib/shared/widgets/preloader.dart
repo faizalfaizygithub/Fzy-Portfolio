@@ -88,9 +88,8 @@ class _PreloaderState extends State<Preloader> with TickerProviderStateMixin {
       TextStyle(
         fontSize: fluid(context, 112, 220),
         height: 0.9,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w400,
         color: AppColors.textPrimary,
-        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
 
@@ -115,7 +114,7 @@ class _PreloaderState extends State<Preloader> with TickerProviderStateMixin {
               right: 0,
               top: -size.height * greyCurtain.value,
               height: size.height,
-              child: const ColoredBox(color: AppColors.raised),
+              child: const ColoredBox(color: AppColors.accent),
             ),
           ),
           // Leading curtain with content.
@@ -139,13 +138,13 @@ class _PreloaderState extends State<Preloader> with TickerProviderStateMixin {
                       children: [
                         Expanded(
                           child: Text(
-                            AppInfo.name.toUpperCase(),
-                            style: AppTypography.eyebrow(),
+                            AppInfo.name,
+                            style: AppTypography.eyebrow(size: 14),
                           ),
                         ),
                         Text(
-                          'PORTFOLIO ©${AppInfo.copyrightYear}',
-                          style: AppTypography.eyebrow(),
+                          'Portfolio ©${AppInfo.copyrightYear}',
+                          style: AppTypography.eyebrow(size: 14),
                         ),
                       ],
                     ),
@@ -175,9 +174,9 @@ class _PreloaderState extends State<Preloader> with TickerProviderStateMixin {
                                 style: AppTypography.heading(
                                   TextStyle(
                                     fontSize: fluid(context, 22, 30),
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     letterSpacing: -0.6,
-                                    color: AppColors.textSecondary,
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
                               ),
@@ -220,8 +219,8 @@ class _PreloaderState extends State<Preloader> with TickerProviderStateMixin {
                               child: FractionallySizedBox(
                                 widthFactor: v,
                                 child: Container(
-                                  height: 1,
-                                  color: AppColors.textPrimary,
+                                  height: 2,
+                                  color: AppColors.accent,
                                 ),
                               ),
                             ),

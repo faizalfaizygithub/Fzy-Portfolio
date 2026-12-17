@@ -7,17 +7,16 @@ import '../../../../../core/constants/app_info.dart';
 import '../../../../../core/constants/app_sections.dart';
 import '../../../../../core/responsive/responsive.dart';
 import '../../../../../core/theme/app_typography.dart';
-import '../../../../../core/utils/link_launcher.dart';
 import '../../../../../core/widgets/editorial.dart';
 import '../../../../../shared/animations/hover_builder.dart';
 import '../../../../../shared/animations/scroll_select.dart';
-import '../../../../../shared/widgets/blend_mask.dart';
 import '../../providers/intro_controller.dart';
 import '../../providers/navigation_provider.dart';
 
-/// White, full-height hero: portrait anchored to the bottom, a giant first
-/// name that rises letter by letter and inverts over the portrait
-/// (difference blend), role and links in the corners.
+/// Full-height charcoal hero, after a studio portrait composition:
+/// "Hi, I'm" over an oversized accent first name on the left, a black and
+/// white cut-out portrait in the middle (colour blooms back in on hover),
+/// a short intro on the right, and quiet copy in the bottom corners.
 class HeroSection extends StatefulWidget {
   const HeroSection({super.key});
 
@@ -30,6 +29,12 @@ class _HeroSectionState extends State<HeroSection> {
   final _pointer = ValueNotifier<Offset>(Offset.zero);
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    precacheImage(const AssetImage(AppInfo.portraitCutout), context);
+  }
+
+  @override
   void dispose() {
     _pointer.dispose();
     super.dispose();
@@ -38,20 +43,20 @@ class _HeroSectionState extends State<HeroSection> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final mobile = !context.isDesktop && size.width < Breakpoints.desktop;
-    final height = (size.height).clamp(mobile ? 560.0 : 620.0, 1400.0);
+    final wide = size.width >= Breakpoints.desktop;
+    final height = size.height.clamp(wide ? 640.0 : 600.0, 1400.0);
     final play = context.select<IntroController, bool>((c) => c.done);
     final motion = !context.reduceMotion;
 
-    final layout = mobile
-        ? _MobileLayout(width: size.width, height: height)
-        : _DesktopLayout(width: size.width, height: height);
+    final layout = wide
+        ? _HeroLayout.desktop(context, size.width, height)
+        : _HeroLayout.compact(context, size.width, height);
 
     return MouseRegion(
       onHover: motion
           ? (e) => _pointer.value = Offset(
-              (e.position.dx / size.width) * 2 - 1,
-              (e.position.dy / height) * 2 - 1,
+              (e.localPosition.dx / size.width) * 2 - 1,
+              (e.localPosition.dy / height) * 2 - 1,
             )
           : null,
       onExit: (_) => _pointer.value = Offset.zero,
@@ -61,185 +66,255 @@ class _HeroSectionState extends State<HeroSection> {
           initial: 0,
           // How far the hero has scrolled away (0..1).
           select: (m) => quantize((-m.top / m.height).clamp(0.0, 1.0), 300),
-          builder: (context, scrolled, _) => ClipRect(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                const ColoredBox(color: AppColors.paper),
-                // Portrait.
-                Positioned(
-                  left: layout.portraitRect.left,
-                  top: layout.portraitRect.top,
-                  width: layout.portraitRect.width,
-                  height: layout.portraitRect.height,
-                  child: _Portrait(
-                    play: play,
-                    pointer: _pointer,
-                    scrolled: motion ? scrolled : 0,
-                  ),
-                ),
-                // Giant name (difference blend).
-                Positioned(
-                  left: layout.nameRect.left,
-                  top: layout.nameRect.top,
-                  width: layout.nameRect.width,
-                  child: _HeroName(
-                    play: play,
-                    pointer: _pointer,
-                    scrolled: motion ? scrolled : 0,
-                  ),
-                ),
-                ...layout.corners(context, play),
-                // Darken as the hero scrolls away, so the dark page below
-                // feels like it rises over it.
-                if (motion)
-                  IgnorePointer(
-                    child: ColoredBox(
-                      color: AppColors.background.withValues(
-                        alpha: (scrolled * 0.9).clamp(0.0, 0.9),
-                      ),
+          builder: (context, scrolled, _) {
+            final s = motion ? scrolled : 0.0;
+            return ClipRect(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _Stage(layout: layout),
+                  // Portrait.
+                  Positioned(
+                    left: layout.portrait.left,
+                    top: layout.portrait.top,
+                    width: layout.portrait.width,
+                    height: layout.portrait.height,
+                    child: _Portrait(
+                      play: play,
+                      pointer: _pointer,
+                      scrolled: s,
                     ),
                   ),
+                  // "Hi, I'm" + name.
+                  Positioned(
+                    left: layout.side,
+                    top: layout.greetingTop,
+                    right: wide ? null : layout.side,
+                    child: _Greeting(
+                      play: play,
+                      pointer: _pointer,
+                      scrolled: s,
+                      greetingSize: layout.greetingSize,
+                      nameSize: layout.nameSize,
+                    ),
+                  ),
+                  // Keeps the bottom corner copy readable over the
+                  // portrait on narrow screens.
+                  if (!wide)
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 180,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0x00141414), Color(0xE6141414)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ...layout.corners(play),
+                  // Darken as the hero scrolls away so the page below
+                  // feels like it rises over it.
+                  if (motion)
+                    IgnorePointer(
+                      child: ColoredBox(
+                        color: AppColors.background.withValues(
+                          alpha: (scrolled * 0.92).clamp(0.0, 0.92),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Every measurement of the composition, for one screen class.
+class _HeroLayout {
+  _HeroLayout({
+    required this.wide,
+    required this.width,
+    required this.height,
+    required this.side,
+    required this.portrait,
+    required this.greetingTop,
+    required this.greetingSize,
+    required this.nameSize,
+    required this.floorTop,
+    required this.introTop,
+    required this.introSize,
+    required this.cornerSize,
+  });
+
+  /// Desktop & laptop: name left, portrait centre, intro right.
+  factory _HeroLayout.desktop(BuildContext context, double w, double h) {
+    final g = gutter(context);
+    final pH = (h * 0.8).clamp(0.0, w * 0.62);
+    final pW = pH * AppInfo.portraitAspect;
+    final cx = w * 0.555;
+    final nameSize = (w * 0.15).clamp(0.0, h * 0.25);
+    return _HeroLayout(
+      wide: true,
+      width: w,
+      height: h,
+      side: g,
+      portrait: Rect.fromLTWH(cx - pW / 2, h - pH, pW, pH),
+      greetingTop: h * 0.22,
+      greetingSize: (w * 0.042).clamp(36.0, 76.0),
+      nameSize: nameSize,
+      floorTop: h * 0.875,
+      introTop: h * 0.4,
+      introSize: fluid(context, 16, 20),
+      cornerSize: fluid(context, 15, 19.5),
+    );
+  }
+
+  /// Phones & tablets: greeting and intro stacked at the top, portrait
+  /// rising from the bottom edge.
+  factory _HeroLayout.compact(BuildContext context, double w, double h) {
+    final g = gutter(context);
+    final greetingSize = (w * 0.085).clamp(28.0, 56.0);
+    final nameSize = ((w - g * 2) / 2.7).clamp(0.0, h * 0.19);
+    final greetingTop = (h * 0.13).clamp(84.0, 140.0);
+    final introTop = greetingTop + greetingSize * 1.3 + nameSize * 1.06 + 8;
+    final introSize = w < Breakpoints.tablet ? 15.5 : 18.0;
+    // Status line + three lines of copy.
+    final introBottom = introTop + introSize * 5.6;
+    final pH = [
+      h * 0.6,
+      h - introBottom - 12,
+      (w * 0.98) / AppInfo.portraitAspect,
+    ].reduce((a, b) => a < b ? a : b).clamp(h * 0.4, h);
+    final pW = pH * AppInfo.portraitAspect;
+    final cx = w * (w < Breakpoints.tablet ? 0.6 : 0.62);
+    return _HeroLayout(
+      wide: false,
+      width: w,
+      height: h,
+      side: g,
+      portrait: Rect.fromLTWH(cx - pW / 2, h - pH, pW, pH),
+      greetingTop: greetingTop,
+      greetingSize: greetingSize,
+      nameSize: nameSize,
+      floorTop: h * 0.9,
+      introTop: introTop,
+      introSize: introSize,
+      cornerSize: w < Breakpoints.tablet ? 14.5 : 17,
+    );
+  }
+
+  final bool wide;
+  final double width;
+  final double height;
+  final double side;
+  final Rect portrait;
+  final double greetingTop;
+  final double greetingSize;
+  final double nameSize;
+  final double floorTop;
+  final double introTop;
+  final double introSize;
+  final double cornerSize;
+
+  /// Spotlight centre, in Alignment space, just behind the head.
+  Alignment get spotlight => Alignment(
+    (portrait.center.dx / width) * 2 - 1,
+    ((portrait.top + portrait.height * 0.22) / height) * 2 - 1,
+  );
+
+  List<Widget> corners(bool play) {
+    final intro = _Intro(size: introSize, alignEnd: wide);
+    return [
+      if (wide)
+        Positioned(
+          right: side,
+          top: introTop,
+          width: (width * 0.21).clamp(240.0, 340.0),
+          child: _Delayed(play: play, delay: 700, child: intro),
+        )
+      else
+        Positioned(
+          left: side,
+          top: introTop,
+          width: (width * 0.62).clamp(200.0, 360.0),
+          child: _Delayed(play: play, delay: 700, child: intro),
+        ),
+      Positioned(
+        left: side,
+        bottom: wide ? 40 : 28,
+        child: _Delayed(
+          play: play,
+          delay: 850,
+          child: _Experience(size: cornerSize),
+        ),
+      ),
+      Positioned(
+        right: side,
+        bottom: wide ? 40 : 28,
+        child: _Delayed(
+          play: play,
+          delay: 950,
+          child: _ScrollCue(size: cornerSize),
+        ),
+      ),
+    ];
+  }
+}
+
+/// Charcoal studio backdrop: soft spotlight behind the head, darker edges,
+/// and a deep "floor" band the portrait sits in front of.
+class _Stage extends StatelessWidget {
+  const _Stage({required this.layout});
+
+  final _HeroLayout layout;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: layout.spotlight,
+              radius: layout.wide ? 0.95 : 1.25,
+              colors: const [
+                Color(0xFF3C3C3C),
+                AppColors.stage,
+                Color(0xFF232323),
+                AppColors.stageEdge,
               ],
+              stops: const [0, 0.38, 0.72, 1],
             ),
           ),
         ),
-      ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: layout.floorTop,
+          bottom: 0,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF1E1E1E), Color(0xFF171717)],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
-  }
-}
-
-/// Positions for the desktop composition.
-abstract class _Layout {
-  Rect get portraitRect;
-  Rect get nameRect;
-  List<Widget> corners(BuildContext context, bool play);
-}
-
-class _DesktopLayout implements _Layout {
-  _DesktopLayout({required this.width, required this.height});
-
-  final double width;
-  final double height;
-
-  static const _aspect = 1052 / 1494;
-
-  @override
-  Rect get portraitRect {
-    final h = (height - 64).clamp(420.0, 1300.0);
-    final w = (h * _aspect).clamp(0.0, width * 0.5);
-    final realH = w / _aspect;
-    return Rect.fromLTWH(width * 0.5 + width * 0.029, height - realH, w, realH);
-  }
-
-  @override
-  Rect get nameRect => Rect.fromLTWH(
-    width * 0.039,
-    (height * 0.27).clamp(216.0, 400.0),
-    width * 0.8,
-    0,
-  );
-
-  @override
-  List<Widget> corners(BuildContext context, bool play) {
-    final g = gutter(context);
-    return [
-      Positioned(
-        left: g,
-        bottom: 48,
-        child: _Delayed(
-          play: play,
-          delay: 650,
-          child: const BlendMask(
-            blendMode: BlendMode.difference,
-            child: _HeroLinks(vertical: true),
-          ),
-        ),
-      ),
-      Positioned(
-        left: g,
-        top: 108,
-        width: 300,
-        child: _Delayed(play: play, delay: 550, child: const _HeroBlurb()),
-      ),
-      Positioned(
-        right: g,
-        bottom: 40,
-        child: _Delayed(
-          play: play,
-          delay: 500,
-          child: BlendMask(
-            blendMode: BlendMode.difference,
-            child: _HeroRole(size: fluid(context, 30, 46)),
-          ),
-        ),
-      ),
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 28,
-        child: _Delayed(play: play, delay: 900, child: const _ScrollCue()),
-      ),
-    ];
-  }
-}
-
-class _MobileLayout implements _Layout {
-  _MobileLayout({required this.width, required this.height});
-
-  final double width;
-  final double height;
-
-  static const _aspect = 1052 / 1494;
-
-  @override
-  Rect get portraitRect {
-    final w = (width * 1.08).clamp(0.0, (height - 230) * _aspect);
-    final h = w / _aspect;
-    return Rect.fromLTWH((width - w) / 2 + width * 0.04, height - h, w, h);
-  }
-
-  @override
-  Rect get nameRect {
-    final p = portraitRect;
-    final nameH = (width - 24) * 0.36;
-    final top = (p.top + p.height * 0.6 - nameH * 0.5).clamp(
-      200.0,
-      height - nameH - 40,
-    );
-    return Rect.fromLTWH(12, top, width - 24, nameH);
-  }
-
-  @override
-  List<Widget> corners(BuildContext context, bool play) {
-    final g = gutter(context);
-    return [
-      Positioned(
-        left: g,
-        right: g,
-        top: 92,
-        child: _Delayed(
-          play: play,
-          delay: 500,
-          child: BlendMask(
-            blendMode: BlendMode.difference,
-            child: _HeroRole(size: fluid(context, 28, 40), alignEnd: false),
-          ),
-        ),
-      ),
-      Positioned(
-        left: g,
-        top: 168,
-        child: _Delayed(
-          play: play,
-          delay: 650,
-          child: const BlendMask(
-            blendMode: BlendMode.difference,
-            child: _HeroLinks(vertical: false),
-          ),
-        ),
-      ),
-    ];
   }
 }
 
@@ -254,119 +329,166 @@ class _Portrait extends StatelessWidget {
   final ValueNotifier<Offset> pointer;
   final double scrolled;
 
+  /// Luminance grayscale with a touch of extra contrast.
+  static const _mono = ColorFilter.matrix([
+    0.2338, 0.7867, 0.0794, 0, -14, //
+    0.2338, 0.7867, 0.0794, 0, -14, //
+    0.2338, 0.7867, 0.0794, 0, -14, //
+    0, 0, 0, 1, 0,
+  ]);
+
   @override
   Widget build(BuildContext context) {
-    // The photo's backdrop is ~#F4F4F4 with faint texture; a slight gain
-    // pushes it to pure white so the portrait melts into the hero.
-    final image = ColorFiltered(
-      colorFilter: const ColorFilter.matrix([
-        1.07, 0, 0, 0, 0, //
-        0, 1.07, 0, 0, 0, //
-        0, 0, 1.07, 0, 0, //
-        0, 0, 0, 1, 0,
-      ]),
-      child: Image.asset(
-        AppInfo.portrait,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        filterQuality: FilterQuality.medium,
-        semanticLabel: 'Portrait of ${AppInfo.name}',
+    final image = Image.asset(
+      AppInfo.portraitCutout,
+      fit: BoxFit.contain,
+      alignment: Alignment.bottomCenter,
+      filterQuality: FilterQuality.medium,
+      semanticLabel: 'Portrait of ${AppInfo.name}',
+    );
+
+    final bloom = HoverBuilder(
+      cursor: SystemMouseCursors.basic,
+      builder: (context, hovered) => Stack(
+        fit: StackFit.expand,
+        children: [
+          ColorFiltered(colorFilter: _mono, child: image),
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 900),
+            curve: AppCurves.out,
+            opacity: hovered ? 1 : 0,
+            child: image,
+          ),
+        ],
       ),
     );
-    if (context.reduceMotion) return image;
+    if (context.reduceMotion) return bloom;
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: play ? 1 : 0),
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 1700),
       curve: AppCurves.expoOut,
-      builder: (context, t, child) => ValueListenableBuilder<Offset>(
-        valueListenable: pointer,
-        child: child,
-        builder: (context, p, child) => TweenAnimationBuilder<Offset>(
-          tween: Tween(end: p),
-          duration: const Duration(milliseconds: 900),
-          curve: AppCurves.out,
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: ValueListenableBuilder<Offset>(
+          valueListenable: pointer,
           child: child,
-          builder: (context, sp, child) => Transform(
-            alignment: Alignment.bottomCenter,
-            transform: Matrix4.identity()
-              ..translateByDouble(
-                sp.dx * -10,
-                // Rise in on load, sink slightly while scrolling away.
-                (1 - t) * 120 + scrolled * 140,
-                0,
-                1,
-              )
-              ..scaleByDouble(
-                1.12 - 0.12 * t + scrolled * 0.06,
-                1.12 - 0.12 * t + scrolled * 0.06,
-                1,
-                1,
-              ),
+          builder: (context, p, child) => TweenAnimationBuilder<Offset>(
+            tween: Tween(end: p),
+            duration: const Duration(milliseconds: 900),
+            curve: AppCurves.out,
             child: child,
+            builder: (context, sp, child) => Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.identity()
+                ..translateByDouble(
+                  sp.dx * -12,
+                  // Rise in on load, sink slightly while scrolling away.
+                  (1 - t) * 90 + scrolled * 160 + sp.dy * -4,
+                  0,
+                  1,
+                )
+                ..scaleByDouble(
+                  1.06 - 0.06 * t + scrolled * 0.05,
+                  1.06 - 0.06 * t + scrolled * 0.05,
+                  1,
+                  1,
+                ),
+              child: child,
+            ),
           ),
         ),
       ),
-      child: image,
+      child: bloom,
     );
   }
 }
 
-class _HeroName extends StatelessWidget {
-  const _HeroName({
+/// "Hi, I'm" and the oversized accent first name.
+class _Greeting extends StatelessWidget {
+  const _Greeting({
     required this.play,
     required this.pointer,
     required this.scrolled,
+    required this.greetingSize,
+    required this.nameSize,
   });
 
   final bool play;
   final ValueNotifier<Offset> pointer;
   final double scrolled;
+  final double greetingSize;
+  final double nameSize;
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTypography.heading(
-      const TextStyle(
-        fontSize: 400,
+    final motion = !context.reduceMotion;
+    final hiStyle = AppTypography.heading(
+      TextStyle(
+        fontSize: greetingSize,
+        height: 1.1,
+        fontWeight: FontWeight.w400,
+        letterSpacing: -greetingSize * 0.03,
+        color: AppColors.textPrimary,
+      ),
+    );
+    final nameStyle = AppTypography.heading(
+      TextStyle(
+        fontSize: nameSize,
         height: 1.0,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -24,
-        color: AppColors.paper,
+        fontWeight: FontWeight.w500,
+        letterSpacing: -nameSize * 0.035,
+        color: AppColors.accent,
       ),
     );
     final letters = AppInfo.firstName.split('');
-    final motion = !context.reduceMotion;
 
-    Widget word = Row(
+    Widget block = Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < letters.length; i++)
-          _RisingLetter(
-            letter: letters[i],
-            style: style,
-            play: play || !motion,
-            delay: Duration(milliseconds: 60 * i),
+        Padding(
+          padding: EdgeInsets.only(left: greetingSize * 0.05),
+          child: _Delayed(
+            play: play,
+            delay: 0,
+            child: Text('Hi, I’m', style: hiStyle),
           ),
+        ),
+        SizedBox(height: greetingSize * 0.12),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < letters.length; i++)
+                _RisingLetter(
+                  letter: letters[i],
+                  style: nameStyle,
+                  play: play || !motion,
+                  delay: Duration(milliseconds: 120 + 55 * i),
+                ),
+            ],
+          ),
+        ),
       ],
     );
 
-    word = FittedBox(
-      fit: BoxFit.fitWidth,
-      alignment: Alignment.centerLeft,
-      child: Padding(padding: const EdgeInsets.only(right: 28), child: word),
-    );
-
     if (motion) {
-      word = ValueListenableBuilder<Offset>(
+      block = ValueListenableBuilder<Offset>(
         valueListenable: pointer,
-        child: word,
+        child: block,
         builder: (context, p, child) => TweenAnimationBuilder<Offset>(
           tween: Tween(end: p),
           duration: const Duration(milliseconds: 1100),
           curve: AppCurves.out,
           child: child,
           builder: (context, sp, child) => Transform.translate(
-            offset: Offset(sp.dx * 14 - scrolled * 220, -scrolled * 90),
+            offset: Offset(
+              sp.dx * 10 - scrolled * 180,
+              sp.dy * 6 - scrolled * 60,
+            ),
             child: child,
           ),
         ),
@@ -375,10 +497,8 @@ class _HeroName extends StatelessWidget {
 
     return Semantics(
       header: true,
-      label: '${AppInfo.name}, ${AppInfo.role}',
-      child: ExcludeSemantics(
-        child: BlendMask(blendMode: BlendMode.difference, child: word),
-      ),
+      label: 'Hi, I’m ${AppInfo.name}, ${AppInfo.role}',
+      child: ExcludeSemantics(child: block),
     );
   }
 }
@@ -401,23 +521,40 @@ class _RisingLetter extends StatelessWidget {
     final text = Text(letter, style: style);
     if (context.reduceMotion) return text;
     return ClipRect(
-      child: _DelayedTween(
-        play: play,
-        delay: delay,
-        duration: const Duration(milliseconds: 1200),
-        curve: AppCurves.power4Out,
-        builder: (t, child) => FractionalTranslation(
-          translation: Offset(0, 1.05 * (1 - t)),
-          child: Transform.rotate(
-            angle: (1 - t) * 0.12,
-            alignment: Alignment.bottomLeft,
-            child: child,
+      clipper: const _BottomEdgeClipper(),
+      child: Padding(
+        // Room for descenders and the letter's side bearings.
+        padding: EdgeInsets.only(bottom: (style.fontSize ?? 100) * 0.04),
+        child: _DelayedTween(
+          play: play,
+          delay: delay,
+          duration: const Duration(milliseconds: 1200),
+          curve: AppCurves.power4Out,
+          builder: (t, child) => FractionalTranslation(
+            translation: Offset(0, 1.05 * (1 - t)),
+            child: Transform.rotate(
+              angle: (1 - t) * 0.1,
+              alignment: Alignment.bottomLeft,
+              child: child,
+            ),
           ),
+          child: text,
         ),
-        child: text,
       ),
     );
   }
+}
+
+/// Masks only the bottom edge, so tight tracking never shaves glyph sides.
+class _BottomEdgeClipper extends CustomClipper<Rect> {
+  const _BottomEdgeClipper();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(-size.width, -size.height, size.width * 2, size.height);
+
+  @override
+  bool shouldReclip(_BottomEdgeClipper oldClipper) => false;
 }
 
 /// Tween 0→1 that starts [delay] after [play] turns true.
@@ -486,8 +623,7 @@ class _DelayedTweenState extends State<_DelayedTween>
   );
 }
 
-/// Slides up into place [delay]ms after the intro finishes. Avoids opacity
-/// layers so difference blending keeps working.
+/// Slides up from behind a mask [delay]ms after the intro finishes.
 class _Delayed extends StatelessWidget {
   const _Delayed({
     required this.play,
@@ -518,138 +654,79 @@ class _Delayed extends StatelessWidget {
   }
 }
 
-class _HeroRole extends StatelessWidget {
-  const _HeroRole({required this.size, this.alignEnd = true});
+/// Short positioning statement with an availability signal.
+class _Intro extends StatelessWidget {
+  const _Intro({required this.size, required this.alignEnd});
 
   final double size;
   final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTypography.heading(
-      TextStyle(
-        fontSize: size,
-        height: 1.02,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -size * 0.03,
-        color: AppColors.paper,
-      ),
-    );
-    return Text(
-      '${AppInfo.role}\n${AppInfo.roleDetail}',
-      style: style,
-      textAlign: alignEnd ? TextAlign.end : TextAlign.start,
-    );
-  }
-}
-
-class _HeroLinks extends StatelessWidget {
-  const _HeroLinks({required this.vertical});
-
-  final bool vertical;
-
-  @override
-  Widget build(BuildContext context) {
-    final links = <(String, VoidCallback)>[
-      ('LinkedIn', LinkLauncher.linkedIn),
-      if (AppInfo.hasGitHub) ('GitHub', LinkLauncher.gitHub),
-      ('Email', LinkLauncher.email),
-      ('Resume', LinkLauncher.downloadResume),
-    ];
-    final children = [
-      for (final (label, onTap) in links)
-        _ArrowLink(label: label, onTap: onTap),
-    ];
-    return vertical
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
-          )
-        : Wrap(spacing: 18, children: children);
-  }
-}
-
-class _ArrowLink extends StatelessWidget {
-  const _ArrowLink({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return HoverBuilder(
-      onTap: onTap,
-      semanticLabel: label,
-      builder: (context, hovered) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: AppTypography.label(
-                TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.paper,
-                  decoration: hovered ? TextDecoration.underline : null,
-                  decorationColor: AppColors.paper,
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            AnimatedRotation(
-              duration: AppDurations.fast,
-              turns: hovered ? 0.125 : 0,
-              child: const Icon(
-                Icons.north_east_rounded,
-                size: 14,
-                color: AppColors.paper,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroBlurb extends StatelessWidget {
-  const _HeroBlurb();
-
-  @override
-  Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: alignEnd
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             const _PulseDot(),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Flexible(
               child: Text(
-                'AVAILABLE FOR NEW PROJECTS',
-                style: AppTypography.eyebrow(
-                  color: AppColors.textInverse,
-                  size: 11.5,
+                'Available for new projects',
+                style: AppTypography.label(
+                  TextStyle(
+                    fontSize: size * 0.72,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: size * 0.7),
         Text(
-          'I design and ship cross-platform apps in Flutter — '
-          'fast, polished and ready for the store.',
+          'I build fast, polished\ncross-platform apps that\n'
+          'people love to use.',
+          textAlign: alignEnd ? TextAlign.right : TextAlign.left,
           style: AppTypography.body(
-            const TextStyle(
-              fontSize: 15,
-              height: 1.55,
-              color: Color(0xFF4A4A4A),
+            TextStyle(
+              fontSize: size,
+              height: 1.4,
+              fontWeight: FontWeight.w400,
+              letterSpacing: -size * 0.015,
+              color: AppColors.textPrimary,
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Experience extends StatelessWidget {
+  const _Experience({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      '${AppInfo.experience}+ years building\n'
+      'Flutter apps for mobile,\nweb and more',
+      style: AppTypography.body(
+        TextStyle(
+          fontSize: size,
+          height: 1.3,
+          fontWeight: FontWeight.w400,
+          letterSpacing: -size * 0.015,
+          color: AppColors.textPrimary,
+        ),
+      ),
     );
   }
 }
@@ -707,102 +784,51 @@ class _PulsePainter extends CustomPainter {
     canvas.drawCircle(
       c,
       3 + 6 * t,
-      Paint()..color = AppColors.success.withValues(alpha: 0.4 * (1 - t)),
+      Paint()..color = AppColors.accent.withValues(alpha: 0.45 * (1 - t)),
     );
-    canvas.drawCircle(c, 3.5, Paint()..color = const Color(0xFF16A34A));
+    canvas.drawCircle(c, 3.5, Paint()..color = AppColors.accent);
   }
 
   @override
   bool shouldRepaint(_PulsePainter old) => old.t != t;
 }
 
+/// `{ Scroll Down }`: the braces spread and turn accent on hover.
 class _ScrollCue extends StatelessWidget {
-  const _ScrollCue();
+  const _ScrollCue({required this.size});
+
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: HoverBuilder(
-        onTap: () =>
-            context.read<NavigationProvider>().scrollTo(AppSection.about),
-        semanticLabel: 'Scroll to about',
-        builder: (context, hovered) => Column(
+    return HoverBuilder(
+      onTap: () =>
+          context.read<NavigationProvider>().scrollTo(AppSection.about),
+      semanticLabel: 'Scroll down',
+      builder: (context, hovered) {
+        TextStyle style(Color color) => AppTypography.label(
+          TextStyle(
+            fontSize: size,
+            fontWeight: FontWeight.w400,
+            letterSpacing: -size * 0.01,
+            color: color,
+          ),
+        );
+        final brace = hovered ? AppColors.accent : AppColors.textPrimary;
+        return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'SCROLL',
-              style: AppTypography.eyebrow(
-                color: AppColors.textInverse,
-                size: 11,
-              ),
+            Text('{', style: style(brace)),
+            AnimatedPadding(
+              duration: AppDurations.medium,
+              curve: AppCurves.out,
+              padding: EdgeInsets.symmetric(horizontal: hovered ? 12 : 5),
+              child: Text('Scroll Down', style: style(AppColors.textPrimary)),
             ),
-            const SizedBox(height: 8),
-            const _ScrollLine(),
+            Text('}', style: style(brace)),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
-}
-
-class _ScrollLine extends StatefulWidget {
-  const _ScrollLine();
-
-  @override
-  State<_ScrollLine> createState() => _ScrollLineState();
-}
-
-class _ScrollLineState extends State<_ScrollLine>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1600),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!context.reduceMotion && !_c.isAnimating) _c.repeat();
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 1,
-      height: 36,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => CustomPaint(painter: _LinePainter(_c.value)),
-      ),
-    );
-  }
-}
-
-class _LinePainter extends CustomPainter {
-  _LinePainter(this.t);
-
-  final double t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final track = Paint()
-      ..color = AppColors.textInverse.withValues(alpha: 0.15);
-    canvas.drawRect(Offset.zero & size, track);
-    final eased = AppCurves.inOut.transform(t);
-    final start = (eased * 1.4 - 0.4).clamp(0.0, 1.0) * size.height;
-    final end = (eased * 1.4).clamp(0.0, 1.0) * size.height;
-    canvas.drawRect(
-      Rect.fromLTRB(0, start, size.width, end),
-      Paint()..color = AppColors.textInverse,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_LinePainter old) => old.t != t;
 }

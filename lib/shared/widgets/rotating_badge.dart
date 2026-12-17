@@ -11,8 +11,8 @@ class RotatingBadge extends StatefulWidget {
     super.key,
     required this.text,
     this.size = 132,
-    this.background = AppColors.cream,
-    this.foreground = AppColors.textInverse,
+    this.background = AppColors.accent,
+    this.foreground = AppColors.onAccent,
     this.icon = Icons.north_east_rounded,
   });
 

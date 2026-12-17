@@ -44,8 +44,16 @@ class EducationSection extends StatelessWidget {
         const SectionLabel('Education', index: '07'),
         const SizedBox(height: AppSpacing.lg),
         Reveal(
-          child: Text(
-            'Always\nlearning.',
+          child: Text.rich(
+            const TextSpan(
+              children: [
+                TextSpan(text: 'Always\nlearning'),
+                TextSpan(
+                  text: '.',
+                  style: TextStyle(color: AppColors.accent),
+                ),
+              ],
+            ),
             style: AppTypography.display(fluid(context, 36, 56)),
           ),
         ),
@@ -145,16 +153,16 @@ class _Row extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: hovered ? AppColors.cream : Colors.transparent,
+                color: hovered ? AppColors.accent : Colors.transparent,
                 border: Border.all(
-                  color: hovered ? AppColors.cream : AppColors.borderStrong,
+                  color: hovered ? AppColors.accent : AppColors.borderStrong,
                 ),
               ),
               child: Icon(
                 item.icon,
                 size: 20,
                 color: hovered
-                    ? AppColors.textInverse
+                    ? AppColors.onAccent
                     : AppColors.textSecondary,
               ),
             ),

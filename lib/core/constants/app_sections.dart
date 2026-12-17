@@ -5,7 +5,7 @@ enum AppSection {
   experience('Experience'),
   projects('Work', inNav: true),
   process('Process', inNav: true),
-  expertise('Capabilities'),
+  expertise('Services', inNav: true),
   skills('Stack', inNav: true),
   education('Education'),
   contact('Contact', inNav: true);

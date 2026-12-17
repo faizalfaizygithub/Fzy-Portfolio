@@ -17,63 +17,73 @@ import '../../../../shared/animations/magnetic.dart';
 import '../../../../shared/animations/roll_text.dart';
 import '../providers/navigation_provider.dart';
 
-/// Fixed header. Transparent with dark ink over the white hero; a blurred
-/// dark bar with light ink afterwards. Slides away while scrolling down.
+/// Fixed header, after the reference: brand glyph + first name on the
+/// left, a few quiet links, and a white "View My Work" pill on the right.
+/// Transparent over the hero; a blurred charcoal bar once scrolled. Slides
+/// away while scrolling down.
 class NavBar extends StatelessWidget {
   const NavBar({super.key});
 
   @override
   Widget build(BuildContext context) {
     final nav = context.watch<NavigationProvider>();
-    final light = nav.pastHero || nav.menuOpen;
-    final ink = light ? AppColors.textPrimary : AppColors.textInverse;
     final g = gutter(context);
     final desktop = context.isDesktop;
+    final solid = nav.isScrolled && !nav.menuOpen;
+
+    final links = <(String, VoidCallback, AppSection?)>[
+      ('Work', () => nav.scrollTo(AppSection.projects), AppSection.projects),
+      (
+        'Services',
+        () => nav.scrollTo(AppSection.expertise),
+        AppSection.expertise,
+      ),
+      ('Resume', LinkLauncher.downloadResume, null),
+      ('Contact', () => nav.scrollTo(AppSection.contact), AppSection.contact),
+    ];
 
     final bar = AnimatedContainer(
       duration: AppDurations.medium,
       curve: AppCurves.out,
-      height: desktop ? 76 : 64,
+      height: desktop ? (solid ? 76 : 104) : 68,
       padding: EdgeInsets.symmetric(horizontal: g),
-      color: nav.pastHero && !nav.menuOpen
-          ? AppColors.background.withValues(alpha: 0.72)
-          : Colors.transparent,
+      decoration: BoxDecoration(
+        color: solid
+            ? AppColors.background.withValues(alpha: 0.74)
+            : Colors.transparent,
+        border: Border(
+          bottom: BorderSide(
+            color: solid ? AppColors.border : Colors.transparent,
+          ),
+        ),
+      ),
       child: Row(
         children: [
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: _Brand(
-                ink: ink,
-                onTap: () => nav.scrollTo(AppSection.home),
-              ),
+              child: _Brand(onTap: () => nav.scrollTo(AppSection.home)),
             ),
           ),
-          const SizedBox(width: 16),
           if (desktop) ...[
-            for (final s in AppSection.navItems.where(
-              (s) => s != AppSection.home && s != AppSection.contact,
-            ))
+            for (final (label, onTap, section) in links)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: EdgeInsets.symmetric(
+                  horizontal: fluid(context, 14, 30),
+                ),
                 child: _NavLink(
-                  label: s.label,
-                  ink: ink,
-                  active: nav.activeSection == s,
-                  onTap: () => nav.scrollTo(s),
+                  label: label,
+                  active: section != null && nav.activeSection == section,
+                  onTap: onTap,
                 ),
               ),
-            const SizedBox(width: 18),
+            SizedBox(width: fluid(context, 24, 88)),
             Magnetic(
-              strength: 0.25,
-              child: _NavCta(
-                light: light,
-                onTap: () => nav.scrollTo(AppSection.contact),
-              ),
+              strength: 0.2,
+              child: _NavCta(onTap: () => nav.scrollTo(AppSection.projects)),
             ),
           ] else
             _MenuButton(
-              ink: ink,
               open: nav.menuOpen,
               onTap: () => nav.setMenuOpen(!nav.menuOpen),
             ),
@@ -81,10 +91,10 @@ class NavBar extends StatelessWidget {
       ),
     );
 
-    final blurred = nav.pastHero && !nav.menuOpen
+    final blurred = solid
         ? ClipRect(
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: bar,
             ),
           )
@@ -99,10 +109,10 @@ class NavBar extends StatelessWidget {
   }
 }
 
+/// Accent calligraphic "f" followed by the first name.
 class _Brand extends StatelessWidget {
-  const _Brand({required this.ink, required this.onTap});
+  const _Brand({required this.onTap});
 
-  final Color ink;
   final VoidCallback onTap;
 
   @override
@@ -112,49 +122,42 @@ class _Brand extends StatelessWidget {
       semanticLabel: '${AppInfo.name} — back to top',
       builder: (context, hovered) => Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          AnimatedContainer(
-            duration: AppDurations.medium,
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
-            child: AnimatedRotation(
-              duration: AppDurations.slow,
-              curve: AppCurves.spring,
-              turns: hovered ? 1 : 0,
+          AnimatedRotation(
+            duration: AppDurations.slow,
+            curve: AppCurves.spring,
+            turns: hovered ? -0.04 : 0,
+            child: Transform.translate(
+              offset: const Offset(0, -2),
               child: Text(
-                AppInfo.initials,
-                style: AppTypography.wordmark(
-                  TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: ink == AppColors.textPrimary
-                        ? AppColors.textInverse
-                        : AppColors.paper,
+                'f',
+                style: AppTypography.serif(
+                  const TextStyle(
+                    fontSize: 38,
+                    height: 1,
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.accent,
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          if (MediaQuery.sizeOf(context).width >= 380)
-            Flexible(
-              child: RollText(
-                MediaQuery.sizeOf(context).width < 600
-                    ? AppInfo.firstName
-                    : AppInfo.shortName,
-                active: hovered,
-                style: AppTypography.label(
-                  TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                    color: ink,
-                  ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: RollText(
+              AppInfo.firstName,
+              active: hovered,
+              style: AppTypography.label(
+                const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -0.6,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -164,13 +167,11 @@ class _Brand extends StatelessWidget {
 class _NavLink extends StatelessWidget {
   const _NavLink({
     required this.label,
-    required this.ink,
     required this.active,
     required this.onTap,
   });
 
   final String label;
-  final Color ink;
   final bool active;
   final VoidCallback onTap;
 
@@ -181,22 +182,35 @@ class _NavLink extends StatelessWidget {
       semanticLabel: label,
       builder: (context, hovered) => Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           RollText(
             label,
             active: hovered,
             style: AppTypography.label(
-              TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: ink),
+              TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w400,
+                letterSpacing: -0.2,
+                color: hovered || active
+                    ? AppColors.paper
+                    : AppColors.textPrimary.withValues(alpha: 0.86),
+              ),
             ),
           ),
-          const SizedBox(height: 3),
-          AnimatedContainer(
+          const SizedBox(height: 6),
+          // Accent dot marks the section in view.
+          AnimatedScale(
             duration: AppDurations.medium,
-            curve: AppCurves.out,
-            height: 1,
-            width: active ? 18 : 0,
-            color: ink,
+            curve: AppCurves.spring,
+            scale: active ? 1 : 0,
+            child: Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                color: AppColors.accent,
+                shape: BoxShape.circle,
+              ),
+            ),
           ),
         ],
       ),
@@ -205,72 +219,24 @@ class _NavLink extends StatelessWidget {
 }
 
 class _NavCta extends StatelessWidget {
-  const _NavCta({required this.light, required this.onTap});
+  const _NavCta({required this.onTap});
 
-  final bool light;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return HoverBuilder(
       onTap: onTap,
-      semanticLabel: "Let's talk",
-      builder: (context, hovered) => AnimatedContainer(
-        duration: AppDurations.medium,
-        padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
-        decoration: BoxDecoration(
-          color: light ? AppColors.cream : AppColors.textInverse,
-          borderRadius: AppRadius.button,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RollText(
-              "Let's talk",
-              active: hovered,
-              style: AppTypography.label(
-                TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: light ? AppColors.textInverse : AppColors.paper,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            AnimatedContainer(
-              duration: AppDurations.medium,
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: light ? AppColors.background : AppColors.paper,
-              ),
-              child: AnimatedRotation(
-                duration: AppDurations.medium,
-                curve: AppCurves.spring,
-                turns: hovered ? 0.125 : 0,
-                child: Icon(
-                  Icons.north_east_rounded,
-                  size: 15,
-                  color: light ? AppColors.textPrimary : AppColors.textInverse,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      semanticLabel: 'View my work',
+      builder: (context, hovered) =>
+          PillButtonFace(label: 'View My Work', active: hovered),
     );
   }
 }
 
 class _MenuButton extends StatelessWidget {
-  const _MenuButton({
-    required this.ink,
-    required this.open,
-    required this.onTap,
-  });
+  const _MenuButton({required this.open, required this.onTap});
 
-  final Color ink;
   final bool open;
   final VoidCallback onTap;
 
@@ -279,41 +245,46 @@ class _MenuButton extends StatelessWidget {
     return HoverBuilder(
       onTap: onTap,
       semanticLabel: open ? 'Close menu' : 'Open menu',
-      builder: (context, hovered) => SizedBox(
-        height: 48,
+      builder: (context, hovered) => Container(
+        height: 46,
+        padding: const EdgeInsets.fromLTRB(5, 5, 18, 5),
+        decoration: const BoxDecoration(
+          color: AppColors.paper,
+          borderRadius: AppRadius.button,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.accent,
+              ),
+              child: AnimatedRotation(
+                duration: AppDurations.medium,
+                curve: AppCurves.spring,
+                turns: open ? 0.125 : 0,
+                child: const Icon(
+                  Icons.add_rounded,
+                  size: 20,
+                  color: AppColors.onAccent,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
             AnimatedSwitcher(
               duration: AppDurations.fast,
               child: Text(
                 open ? 'Close' : 'Menu',
                 key: ValueKey(open),
                 style: AppTypography.label(
-                  TextStyle(
+                  const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: ink,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textInverse,
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            AnimatedContainer(
-              duration: AppDurations.medium,
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
-              child: AnimatedRotation(
-                duration: AppDurations.medium,
-                curve: AppCurves.spring,
-                turns: open ? 0.125 : 0,
-                child: Icon(
-                  Icons.add_rounded,
-                  size: 20,
-                  color: ink == AppColors.textPrimary
-                      ? AppColors.textInverse
-                      : AppColors.paper,
                 ),
               ),
             ),
@@ -397,7 +368,7 @@ class MenuOverlay extends StatelessWidget {
                                 letterSpacing: -0.3,
                                 color: AppColors.textPrimary,
                                 decoration: TextDecoration.underline,
-                                decorationColor: AppColors.textSecondary,
+                                decorationColor: AppColors.accent,
                               ),
                             ),
                           ),
@@ -508,7 +479,7 @@ class _MenuItem extends StatelessWidget {
                 child: Text(
                   (index + 1).toString().padLeft(2, '0'),
                   style: AppTypography.eyebrow(
-                    color: active ? AppColors.textPrimary : AppColors.textMuted,
+                    color: active ? AppColors.accent : AppColors.textMuted,
                   ),
                 ),
               ),
@@ -523,8 +494,8 @@ class _MenuItem extends StatelessWidget {
                       TextStyle(
                         fontSize: fluid(context, 40, 64),
                         height: 1.08,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -1.6,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -1.8,
                         color: hovered || active
                             ? AppColors.textPrimary
                             : AppColors.textSecondary,
@@ -538,7 +509,9 @@ class _MenuItem extends StatelessWidget {
                 turns: hovered ? 0.125 : 0,
                 child: Icon(
                   Icons.north_east_rounded,
-                  color: active ? AppColors.textPrimary : AppColors.textMuted,
+                  color: hovered || active
+                      ? AppColors.accent
+                      : AppColors.textMuted,
                 ),
               ),
             ],

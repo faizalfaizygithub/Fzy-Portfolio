@@ -12,7 +12,7 @@ abstract final class AppTheme {
       primary: AppColors.primary,
       secondary: AppColors.secondary,
       tertiary: AppColors.highlight,
-      onPrimary: AppColors.textPrimary,
+      onPrimary: AppColors.onAccent,
       onSurface: AppColors.textPrimary,
       error: AppColors.error,
       outline: AppColors.border,
@@ -41,8 +41,9 @@ abstract final class AppTheme {
         space: 1,
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: AppColors.highlight,
-        selectionColor: AppColors.primary.withValues(alpha: 0.35),
+        cursorColor: AppColors.accent,
+        selectionColor: AppColors.accent.withValues(alpha: 0.35),
+        selectionHandleColor: AppColors.accent,
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
@@ -62,12 +63,12 @@ abstract final class AppTheme {
         hintStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
         labelStyle: textTheme.labelMedium,
         floatingLabelStyle: textTheme.labelMedium?.copyWith(
-          color: AppColors.highlight,
+          color: AppColors.accent,
         ),
         errorStyle: textTheme.bodySmall?.copyWith(color: AppColors.error),
         border: border(AppColors.border),
         enabledBorder: border(AppColors.border),
-        focusedBorder: border(AppColors.highlight, 1.4),
+        focusedBorder: border(AppColors.accent, 1.4),
         errorBorder: border(AppColors.error),
         focusedErrorBorder: border(AppColors.error, 1.4),
       ),

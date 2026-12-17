@@ -292,7 +292,7 @@ class _NowBadge extends StatelessWidget {
             height: 6,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.success,
+              color: AppColors.accent,
             ),
           ),
           const SizedBox(width: 6),

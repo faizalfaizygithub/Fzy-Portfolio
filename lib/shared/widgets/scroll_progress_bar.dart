@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimens.dart';
 
-/// Thin gradient bar showing how far down the page the reader is.
+/// Thin accent bar showing how far down the page the reader is.
 /// Listens to the controller directly so only this bar repaints on scroll.
 class ScrollProgressBar extends StatelessWidget {
   const ScrollProgressBar({super.key, required this.controller});
@@ -31,14 +31,7 @@ class ScrollProgressBar extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
                 widthFactor: progress,
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: AppColors.textGradient,
-                    boxShadow: [
-                      BoxShadow(color: AppColors.primary, blurRadius: 8),
-                    ],
-                  ),
-                ),
+                child: const ColoredBox(color: AppColors.accent),
               ),
             );
           },

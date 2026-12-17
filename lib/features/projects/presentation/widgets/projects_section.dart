@@ -121,13 +121,16 @@ class _HorizontalWork extends StatelessWidget {
                                 children: [
                                   _Header(count: projects.length),
                                   const SizedBox(height: AppSpacing.xl),
-                                  Text(
-                                    'Five production apps across healthcare, '
-                                    'commerce and real-time communication. '
-                                    'Keep scrolling →',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge,
+                                  Flexible(
+                                    child: Text(
+                                      'Five production apps across '
+                                      'healthcare, commerce and real-time '
+                                      'communication. Keep scrolling →',
+                                      overflow: TextOverflow.fade,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyLarge,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -226,7 +229,7 @@ class _ProgressRail extends StatelessWidget {
               Container(height: 1, color: AppColors.borderStrong),
               FractionallySizedBox(
                 widthFactor: progress.clamp(0.0, 1.0),
-                child: Container(height: 1, color: AppColors.textPrimary),
+                child: Container(height: 2, color: AppColors.accent),
               ),
             ],
           ),
@@ -367,7 +370,7 @@ class _PanelCopy extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            Text('( CASE )', style: AppTypography.eyebrow(size: 11)),
+            const SectionLabel('Case', size: 12.5),
           ],
         ),
         if (compact) const SizedBox(height: AppSpacing.lg) else const Spacer(),
@@ -408,9 +411,9 @@ class _PanelCopy extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: hovered ? AppColors.cream : Colors.transparent,
+                color: hovered ? AppColors.accent : Colors.transparent,
                 border: Border.all(
-                  color: hovered ? AppColors.cream : AppColors.borderStrong,
+                  color: hovered ? AppColors.accent : AppColors.borderStrong,
                 ),
               ),
               child: AnimatedRotation(
@@ -420,9 +423,7 @@ class _PanelCopy extends StatelessWidget {
                 child: Icon(
                   Icons.north_east_rounded,
                   size: 18,
-                  color: hovered
-                      ? AppColors.textInverse
-                      : AppColors.textPrimary,
+                  color: hovered ? AppColors.onAccent : AppColors.textPrimary,
                 ),
               ),
             ),

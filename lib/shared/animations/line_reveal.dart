@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimens.dart';
 import '../../core/responsive/responsive.dart';
 
@@ -23,6 +24,7 @@ class LineReveal extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.crossAxisAlignment = CrossAxisAlignment.start,
     this.lineColors,
+    this.accentPunctuation = true,
   });
 
   final List<String> lines;
@@ -36,6 +38,9 @@ class LineReveal extends StatefulWidget {
 
   /// Optional per-line colors (e.g. a muted second line).
   final List<Color?>? lineColors;
+
+  /// Paints the closing `.`, `?` or `!` of the last line in the accent color.
+  final bool accentPunctuation;
 
   @override
   State<LineReveal> createState() => _LineRevealState();
@@ -83,11 +88,28 @@ class _LineRevealState extends State<LineReveal>
     final color = widget.lineColors != null && i < widget.lineColors!.length
         ? widget.lineColors![i]
         : null;
-    final text = Text(
-      widget.lines[i],
-      style: color == null ? widget.style : widget.style.copyWith(color: color),
-      textAlign: widget.textAlign,
-    );
+    final style = color == null
+        ? widget.style
+        : widget.style.copyWith(color: color);
+    final line = widget.lines[i];
+    final last = i == _count - 1;
+    final mark = line.isEmpty ? '' : line[line.length - 1];
+    final Widget text =
+        widget.accentPunctuation && last && '.?!'.contains(mark) && mark != ''
+        ? Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: line.substring(0, line.length - 1)),
+                TextSpan(
+                  text: mark,
+                  style: const TextStyle(color: AppColors.accent),
+                ),
+              ],
+            ),
+            style: style,
+            textAlign: widget.textAlign,
+          )
+        : Text(line, style: style, textAlign: widget.textAlign);
     if (context.reduceMotion) return text;
 
     final total = _controller.duration!.inMicroseconds;

@@ -207,12 +207,10 @@ class _PortraitCard extends StatelessWidget {
                   color: AppColors.background.withValues(alpha: 0.82),
                   borderRadius: AppRadius.button,
                 ),
-                child: Text(
-                  '( ${AppInfo.role.toUpperCase()} )',
-                  style: AppTypography.eyebrow(
-                    color: AppColors.textPrimary,
-                    size: 11,
-                  ),
+                child: const SectionLabel(
+                  AppInfo.role,
+                  color: AppColors.textPrimary,
+                  size: 12,
                 ),
               ),
             ),

@@ -58,25 +58,40 @@ class Section extends StatelessWidget {
   }
 }
 
-/// `( 02 — EXPERIENCE )` eyebrow label.
+/// `{ 02 — Experience }` eyebrow label: code braces in the accent color.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(
     this.text, {
     super.key,
     this.index,
     this.color = AppColors.textSecondary,
+    this.braceColor = AppColors.accent,
+    this.size = 14,
   });
 
   final String text;
   final String? index;
   final Color color;
+  final Color braceColor;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final label = index == null ? text : '$index — $text';
-    return Text(
-      '( ${label.toUpperCase()} )',
-      style: AppTypography.eyebrow(color: color),
+    final style = AppTypography.eyebrow(color: color, size: size);
+    final brace = style.copyWith(color: braceColor);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: '{ ', style: brace),
+          if (index != null)
+            TextSpan(
+              text: '$index — ',
+              style: style.copyWith(color: AppColors.textMuted),
+            ),
+          TextSpan(text: text, style: style),
+          TextSpan(text: ' }', style: brace),
+        ],
+      ),
     );
   }
 }

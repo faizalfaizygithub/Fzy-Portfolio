@@ -9,8 +9,13 @@ abstract final class AppInfo {
   static const role = 'Flutter Developer';
   static const roleDetail = 'Mobile & Web';
 
-  /// Portrait used in the hero and about sections (white background).
+  /// Portrait used in the about section (white background).
   static const portrait = 'assets/images/profile/portrait.jpg';
+
+  /// Same photo with the background removed (transparent PNG), shown in
+  /// black and white on the hero's charcoal stage.
+  static const portraitCutout = 'assets/images/profile/portrait_cutout.png';
+  static const portraitAspect = 1052 / 1494;
   static const experience = '2.4';
   static const location = 'Calicut, Kerala, India';
   static const email = 'faizalfaizy648@gmail.com';
