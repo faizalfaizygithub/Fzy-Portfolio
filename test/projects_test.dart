@@ -8,7 +8,7 @@ void main() {
   test('contains the CV projects in order', () {
     expect(
       provider.projects.map((p) => p.id),
-      ['ealzo', 'furnyshop', 'mindiko', 'washsouq', 'sharetok', 'sportvince'],
+      ['ealzo', 'furnyshop', 'mindiko', 'washsouq', 'thumbi', 'sportvince'],
     );
   });
 
@@ -33,14 +33,20 @@ void main() {
     expect(provider.projects.where((p) => p.hasWebsite).map((p) => p.id), ['ealzo']);
   });
 
-  test('only Sportvince links to the app stores', () {
+  test('Thumbi links to Google Play only', () {
+    final thumbi = provider.byId('thumbi');
+    expect(thumbi?.playStoreUrl, 'https://play.google.com/store/apps/details?id=com.thumbi.app');
+    expect(thumbi?.hasAppStore, isFalse);
+  });
+
+  test('only Sportvince and Thumbi link to the app stores', () {
     final sportvince = provider.byId('sportvince');
     expect(
       sportvince?.playStoreUrl,
       'https://play.google.com/store/apps/details?id=com.sports.sportivo_user',
     );
     expect(sportvince?.appStoreUrl, 'https://apps.apple.com/in/app/sportvince/id6692614962');
-    expect(provider.projects.where((p) => p.hasStoreLinks).map((p) => p.id), ['sportvince']);
+    expect(provider.projects.where((p) => p.hasStoreLinks).map((p) => p.id), ['thumbi', 'sportvince']);
   });
 
   test('byId and next wrap around', () {

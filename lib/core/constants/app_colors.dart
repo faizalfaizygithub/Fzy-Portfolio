@@ -44,7 +44,7 @@ abstract final class AppColors {
   static const realtime = Color(0xFF34D399);
   static const social = Color(0xFFF472B6);
   static const washsouq = Color(0xFF4F8DF7);
-  static const socialAlt = Color(0xFFFB7185);
+  static const thumbi = Color(0xFFFBC52A); // Thumbi yellow
   static const sportvince = Color(0xFFD4F94E); // Sportvince lime
 
   static const brandGradient = LinearGradient(
