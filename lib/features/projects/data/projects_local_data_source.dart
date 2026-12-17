@@ -52,6 +52,8 @@ abstract final class ProjectsLocalDataSource {
         'assets/images/projects/ealzo/05_onboarding.jpg',
       ],
       screenshotsFramed: true,
+      playStoreUrl: 'https://play.google.com/store/apps/details?id=com.ealzo.app',
+      appStoreUrl: 'https://apps.apple.com/in/app/ealzo/id6791051663',
     ),
     Project(
       id: 'furnyshop',
@@ -94,6 +96,8 @@ abstract final class ProjectsLocalDataSource {
         'assets/images/projects/furnyshop/05_order_confirmed.jpg',
       ],
       screenshotsFramed: true,
+      playStoreUrl: 'https://play.google.com/store/apps/details?id=com.furnyshop.app',
+      appStoreUrl: 'https://apps.apple.com/in/app/furnyshop/id6737678409',
     ),
     Project(
       id: 'mindiko',
@@ -128,6 +132,7 @@ abstract final class ProjectsLocalDataSource {
         'assets/images/projects/mindiko/05_profile.jpg',
       ],
       screenshotsFramed: true,
+      playStoreUrl: 'https://play.google.com/store/apps/details?id=com.calltalk.app',
     ),
     Project(
       id: 'washsouq',
@@ -172,6 +177,8 @@ abstract final class ProjectsLocalDataSource {
         'assets/images/projects/washsouq/05_bookings.jpg',
       ],
       screenshotsFramed: true,
+      playStoreUrl: 'https://play.google.com/store/apps/details?id=com.washsouq.app',
+      appStoreUrl: 'https://apps.apple.com/in/app/washsouq/id6751042232',
     ),
     Project(
       id: 'thumbi',

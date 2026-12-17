@@ -39,14 +39,26 @@ void main() {
     expect(thumbi?.hasAppStore, isFalse);
   });
 
-  test('only Sportvince and Thumbi link to the app stores', () {
+  test('store links match each project', () {
+    String? play(String id) => provider.byId(id)?.playStoreUrl;
+    String? app(String id) => provider.byId(id)?.appStoreUrl;
+    expect(play('ealzo'), 'https://play.google.com/store/apps/details?id=com.ealzo.app');
+    expect(app('ealzo'), 'https://apps.apple.com/in/app/ealzo/id6791051663');
+    expect(play('furnyshop'), 'https://play.google.com/store/apps/details?id=com.furnyshop.app');
+    expect(app('furnyshop'), 'https://apps.apple.com/in/app/furnyshop/id6737678409');
+    expect(play('mindiko'), 'https://play.google.com/store/apps/details?id=com.calltalk.app');
+    expect(app('mindiko'), isNull);
+    expect(play('washsouq'), 'https://play.google.com/store/apps/details?id=com.washsouq.app');
+    expect(app('washsouq'), 'https://apps.apple.com/in/app/washsouq/id6751042232');
+  });
+
+  test('Sportvince links to both app stores', () {
     final sportvince = provider.byId('sportvince');
     expect(
       sportvince?.playStoreUrl,
       'https://play.google.com/store/apps/details?id=com.sports.sportivo_user',
     );
     expect(sportvince?.appStoreUrl, 'https://apps.apple.com/in/app/sportvince/id6692614962');
-    expect(provider.projects.where((p) => p.hasStoreLinks).map((p) => p.id), ['thumbi', 'sportvince']);
   });
 
   test('byId and next wrap around', () {
